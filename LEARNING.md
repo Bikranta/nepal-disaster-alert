@@ -52,3 +52,23 @@ environment variables, never in source control."*
 ### Commit messages (Conventional Commits)
 `type: short description`, e.g. `feat: add earthquake map`, `fix: handle API timeout`, `docs: update README`.
 A clean history shows reviewers (and recruiters) that you work in small, deliberate steps.
+
+---
+
+## Product decisions & trade-offs
+
+### Every decision is a trade-off
+There's rarely a "right" answer, only trade-offs. Good engineers **name both sides** and write down
+why they chose one. We recorded our decisions in `REQUIREMENTS.md` section 8.
+
+### Alert fatigue
+If an app alerts too often, people start ignoring it, including the one alert that matters.
+Too few alerts and people miss real danger. Picking thresholds (e.g. earthquake magnitude 4.5+ within 150 km)
+balances the two, and we can tune them with real data later.
+
+### Trust vs. friction
+Requiring login to post adds **friction** (fewer people will post) but adds **trust** (less spam and fake news).
+For a safety app, trust wins.
+
+> Interview pattern: *"We chose X over Y because of Z; the cost was W, and we accepted it because…"*
+> This one sentence shape answers most "why did you…" questions.

@@ -1,6 +1,6 @@
 # Requirements: Nepal Disaster Alert (working title)
 
-> Status: DRAFT v0.1. Review this, push back, and change anything that doesn't match your vision.
+> Status: v1.0, approved 2026-12-05. Will evolve as we learn.
 
 ## 1. Problem statement
 People in Nepal face earthquakes, monsoon floods, landslides and extreme weather, but
@@ -60,7 +60,9 @@ Format: *As a [user], I want [goal], so that [reason].*
 - Disaster reports/news: ReliefWeb API (UN), GDACS
 - Nepal-specific: BIPAD Portal (Government of Nepal disaster portal)
 
-## 8. Open questions
-- What radius counts as "near me"? (e.g. 100 km for earthquakes?)
-- What magnitude/severity is worth alerting on?
-- Community posts: anonymous, or login required?
+## 8. Product decisions (resolved 2026-12-05)
+| Question | Decision | Rationale / trade-off |
+|---|---|---|
+| What counts as "near me"? | Show **all** recent events in and around Nepal, **sorted by distance**. Highlight events within **100 km** as "Near you". | Strong quakes are felt far away; hiding distant events would hide useful info. Sorting keeps the most relevant on top. |
+| What triggers an alert? | Earthquakes **M4.5+ within 150 km**, or **M5.5+ anywhere in Nepal**; official flood / heavy-rain warnings for the user's district. | Balances missing real danger against **alert fatigue**. Thresholds are tunable later. |
+| Community posts: anonymous or login? | **Login required to post** (e.g. Sign in with Google). **Reading is public.** Posts show display name only. | Reduces spam and misinformation; accepts fewer posts in exchange for more trust. |
