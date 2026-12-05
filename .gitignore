@@ -1,0 +1,6 @@
+# macOS system files
+.DS_Store
+
+# Secrets / environment variables (never commit these!)
+.env
+.env*.local

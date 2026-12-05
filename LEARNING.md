@@ -1,0 +1,34 @@
+# Learning Log
+
+My running notes on concepts and decisions from building this project. Also my interview study guide.
+
+---
+
+## Phase 1: Requirements
+
+### User stories
+A short description of a feature from the user's point of view:
+*"As a [user], I want [goal], so that [reason]."* They keep the team focused on **user value**
+instead of technical tasks. Agile teams (Scrum, Kanban) plan work around them.
+
+### Functional vs. non-functional requirements
+- **Functional** = *what* the system does ("show earthquakes near me").
+- **Non-functional** = *how well* it does it (speed, security, privacy, reliability, cost).
+- Interview tip: in system design rounds, **always ask about non-functional requirements first**
+  (scale, latency, availability). Interviewers look for this.
+
+### MVP (Minimum Viable Product)
+The smallest version that delivers real value and can be put in front of users.
+We cut v1 down to **read-only** features: no login, no database writes.
+Ship early, learn, iterate. The risky features (user posts) come later, once the foundation works.
+
+### Scope control & risk
+Community posts sound simple but bring: authentication, storage, spam, abuse,
+and **misinformation during emergencies**, which is a real-world harm. Naming risks early and
+sequencing around them is a senior-engineer behavior.
+
+> Interview answer pattern: *"I prioritized by value vs. risk. The read-only features gave
+> most of the value with little risk, so they shipped first."*
+
+### SDLC (Software Development Life Cycle)
+Requirements → Design → Build → Test → Deploy → Maintain. Each phase of this project maps to one of these.
