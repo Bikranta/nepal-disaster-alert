@@ -32,3 +32,23 @@ sequencing around them is a senior-engineer behavior.
 
 ### SDLC (Software Development Life Cycle)
 Requirements → Design → Build → Test → Deploy → Maintain. Each phase of this project maps to one of these.
+
+---
+
+## Phase 0: Git basics
+
+### The three places your code lives
+1. **Working directory**: the files on disk you edit.
+2. **Staging area** (`git add`): the changes you've picked for the next snapshot.
+3. **Repository** (`git commit`): permanent snapshots (history).
+
+The staging area lets you commit *some* changes and not others, which keeps each commit focused on one thing.
+
+### `.gitignore`
+Lists files Git should never track: OS junk (`.DS_Store`) and, critically, **secrets** (`.env` files with API keys).
+Leaked API keys on GitHub get scraped by bots within minutes. Interview point: *"Secrets live in
+environment variables, never in source control."*
+
+### Commit messages (Conventional Commits)
+`type: short description`, e.g. `feat: add earthquake map`, `fix: handle API timeout`, `docs: update README`.
+A clean history shows reviewers (and recruiters) that you work in small, deliberate steps.
