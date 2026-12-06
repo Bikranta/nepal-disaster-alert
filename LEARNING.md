@@ -72,3 +72,35 @@ For a safety app, trust wins.
 
 > Interview pattern: *"We chose X over Y because of Z; the cost was W, and we accepted it because…"*
 > This one sentence shape answers most "why did you…" questions.
+
+---
+
+## Phase 2: Design
+
+### How a website works: client, server, request, response
+- **Client**: the program that *asks* (usually the browser). **Server**: the computer that *answers*.
+- Every interaction is a **request** and a **response**, sent using **HTTP(S)**.
+- "Client" and "server" are **roles**, not machines: our server becomes a *client* when it asks USGS for data.
+
+### APIs and JSON
+- An **API** is a server built for *programs* to talk to. It returns data, not web pages.
+- **JSON** is the text format most APIs use for that data. Pick fields by exact name (`"mag"`),
+  never by eye. There are many look-alike numbers (`rms`, `dmin`, `gap`).
+- Query parameters in the URL (`?minmagnitude=4.5&limit=5`) are how you ask an API specific questions.
+
+### Edge cases
+`limit=5` means **at most** 5. The app must handle fewer results, *including zero*, without crashing
+or showing a blank screen. Interviewers often ask: "What edge cases would you test?"
+
+### Backend for Frontend (BFF)
+Why our server sits between the browser and the data APIs:
+1. **Caching**: fetch once, serve many users; be polite to free APIs.
+2. **Combining sources**: merge earthquakes + weather + news into one response.
+3. **Secrets**: API keys must never reach the browser (anyone can see what the browser receives).
+
+### Verify assumptions early (de-risking)
+Before committing to a design, we tested each data source with a real request:
+- USGS ✅ works, no key. Open-Meteo ✅ works, no key.
+- ReliefWeb ❌ returned **403 Forbidden**: needs an approved app name. *An API on paper isn't an API you can use.*
+- BIPAD ✅ responds, but results weren't sorted newest-first. We need to learn its parameters.
+Finding this in design costs minutes; finding it after building costs days.
