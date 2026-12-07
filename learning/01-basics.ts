@@ -55,7 +55,7 @@ type Earthquake = {
   place: string;
   magnitude: number;
   distanceKm: number;   // distance from the user
-  depthKm: number;     // optional property (may or may not be present)
+  depthKm?: number;     // optional property (may or may not be present)
 };
 
 // Now create an actual earthquake that follows the blueprint:
@@ -79,7 +79,7 @@ console.log("Distance:", quake1.distanceKm, "km");
 
 const quakes: Earthquake[] = [
   quake1,
-  { place: "Gorkha, Nepal", magnitude: 4.8, distanceKm: 80, depthKm: 15 },
+  { place: "Gorkha, Nepal", magnitude: 4.8, distanceKm: 80},
   { place: "Dolakha, Nepal", magnitude: 4.5, distanceKm: 120, depthKm: 12 },
   { place: "far away", magnitude: 6.0, distanceKm: 400, depthKm: 20 }  // <-- your exercise: add this quake,
 ];

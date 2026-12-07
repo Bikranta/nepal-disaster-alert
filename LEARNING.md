@@ -104,3 +104,29 @@ Before committing to a design, we tested each data source with a real request:
 - ReliefWeb ❌ returned **403 Forbidden**: needs an approved app name. *An API on paper isn't an API you can use.*
 - BIPAD ✅ responds, but results weren't sorted newest-first. We need to learn its parameters.
 Finding this in design costs minutes; finding it after building costs days.
+
+---
+
+## Phase 3: Coding fundamentals (lessons in `learning/`)
+
+### async / await & Promises
+`fetch` returns a **Promise** (an IOU for data that arrives later). `await` pauses the current
+function until it resolves, without freezing the whole program.
+
+### HTTP status codes
+200 OK · 403 Forbidden · 404 Not Found · 500 Server Error. `response.ok` is true for 2xx.
+
+### "200 OK" does not mean "the data you expected"
+Exercise: I put a typo in the USGS URL (`queryy`). I expected a 404, but USGS answered
+**200 with an HTML web page**. So `if (!response.ok)` was skipped, and the crash came one line
+later, when `.json()` tried to parse HTML: `Unexpected token '<', "<!DOCTYPE"...`.
+Lessons:
+- Never trust external data. **Validate** its shape (e.g. with a library like Zod) before using it.
+- Read error messages literally: `'<'` + `<!DOCTYPE` = "you got a web page, not JSON".
+- Errors can surface far from their cause; trace backwards from where it failed.
+
+### Reading a stack trace
+The first line is the error. The lines below are the chain of function calls that led there,
+most recent first. Look for the first line that mentions **your** file. If none does (as with the
+`queryy` error, where every line was Node internals), the failure happened inside a built-in or library
+call. Ask "which of *my* lines called into it?" (here: `await response.json()`).
