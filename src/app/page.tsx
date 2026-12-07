@@ -11,7 +11,8 @@ import { Suspense } from "react";
 import EarthquakeCard from "@/components/EarthquakeCard";
 import LocationButton from "@/components/LocationButton";
 import PlaceSearch from "@/components/PlaceSearch";
-import { findPlace } from "@/lib/geocode";
+import PlacePicker from "@/components/PlacePicker";
+import { getPlace, searchPlaces, type Place } from "@/lib/geocode";
 import { getNearbyEarthquakes, type Earthquake } from "@/lib/earthquakes";
 
 const KATHMANDU = { lat: 27.7, lon: 85.3 };
@@ -35,44 +36,84 @@ function parseCoordinate(value: unknown, limit: number): number | null {
 type Origin = {
   lat: number;
   lon: number;
-  heading: string; // shown above the list, e.g. "Near Dharān, Koshi"
-  label: string;   // shown on each card, e.g. "… km from Dharān"
+  heading: string; // shown above the list, e.g. "Near Bandipur"
+  subheading?: string; // optional, e.g. "Tanahun District, Gandaki Pradesh"
+  label: string;   // shown on each card, e.g. "… km from Bandipur"
 };
 
-// Decide the origin from the URL. Priority:
-//   1. ?place=Dharan     (typed in the search box)
-//   2. ?lat=..&lon=..    (from the "Use my location" button)
-//   3. nothing           → Kathmandu
-// Returns a STRING instead when we should show a message to the user.
-async function resolveOrigin(params: Awaited<SearchParams>): Promise<Origin | string> {
-  const place = typeof params.place === "string" ? params.place.trim() : "";
-  if (place !== "") {
+// DISCRIMINATED UNION: "one of these three shapes". The `kind` field
+// tells them apart. After checking `result.kind === "choose"`,
+// TypeScript KNOWS `result.places` exists. Interviewers love this pattern.
+type Resolved =
+  | { kind: "origin"; origin: Origin }
+  | { kind: "message"; text: string }
+  | { kind: "choose"; query: string; places: Place[] };
+
+const fromPlace = (place: Place): Resolved => ({
+  kind: "origin",
+  origin: { lat: place.lat, lon: place.lon, heading: `Near ${place.name}`, subheading: place.details, label: place.name },
+});
+
+// Decide what to show from the URL. Priority:
+//   1. ?placeId=1283680  (picked from the "Did you mean…?" list)
+//   2. ?place=Bandipur   (typed in the search box)
+//   3. ?lat=..&lon=..    (from the "Use my location" button)
+//   4. nothing           → Kathmandu
+async function resolveOrigin(params: Awaited<SearchParams>): Promise<Resolved> {
+  const placeId = params.placeId;
+  // A regular expression check: only digits, 1 to 12 of them.
+  if (typeof placeId === "string" && /^\d{1,12}$/.test(placeId)) {
     try {
-      const found = await findPlace(place);
-      if (found === null) {
-        return `We couldn't find "${place}" in Nepal. Try a nearby town or check the spelling.`;
+      const place = await getPlace(Number(placeId));
+      if (place === null) {
+        return { kind: "message", text: "That place link isn't valid. Try searching by name instead." };
       }
-      return { lat: found.lat, lon: found.lon, heading: `Near ${found.label}`, label: found.label.split(",")[0] };
+      return fromPlace(place);
     } catch {
-      return "Place search isn't working right now. Please try again later.";
+      return { kind: "message", text: "Place search isn't working right now. Please try again later." };
     }
+  }
+
+  const query = typeof params.place === "string" ? params.place.trim() : "";
+  if (query !== "") {
+    let places: Place[];
+    try {
+      places = await searchPlaces(query);
+    } catch {
+      return { kind: "message", text: "Place search isn't working right now. Please try again later." };
+    }
+    if (places.length === 0) {
+      return { kind: "message", text: `We couldn't find "${query}" in Nepal. Try a nearby town or check the spelling.` };
+    }
+    // Prefer EXACT name matches: "Dharan" should mean Dharan, not
+    // Dharane or Dharandi. If nothing matches exactly (e.g. someone typed
+    // just "Dhar"), fall back to every near match.
+    const exact = places.filter((p) => p.name.toLowerCase() === query.toLowerCase());
+    const candidates = exact.length > 0 ? exact : places;
+
+    if (candidates.length === 1) return fromPlace(candidates[0]); // no doubt about which one
+    return { kind: "choose", query, places: candidates };
   }
 
   const lat = parseCoordinate(params.lat, 90);
   const lon = parseCoordinate(params.lon, 180);
   // `!== null` because 0 is a valid coordinate but counts as "false".
   if (lat !== null && lon !== null) {
-    return { lat, lon, heading: "Near your location", label: "you" };
+    return { kind: "origin", origin: { lat, lon, heading: "Near your location", label: "you" } };
   }
 
-  return { ...KATHMANDU, heading: "Near Kathmandu", label: "Kathmandu" };
+  return { kind: "origin", origin: { ...KATHMANDU, heading: "Near Kathmandu", label: "Kathmandu" } };
 }
 
 async function EarthquakeList({ searchParams }: { searchParams: SearchParams }) {
-  const origin = await resolveOrigin(await searchParams);
-  if (typeof origin === "string") {
-    return <p className="text-red-600">{origin}</p>;
+  const result = await resolveOrigin(await searchParams);
+  if (result.kind === "message") {
+    return <p className="text-red-600">{result.text}</p>;
   }
+  if (result.kind === "choose") {
+    return <PlacePicker query={result.query} places={result.places} />;
+  }
+  const origin = result.origin; // TypeScript knows kind === "origin" here
 
   // Only the risky part (the network call) goes inside `try`.
   // `let` (not `const`) because we assign it inside the try block.
@@ -86,7 +127,12 @@ async function EarthquakeList({ searchParams }: { searchParams: SearchParams }) 
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-medium">{origin.heading}</h2>
+      <div>
+        <h2 className="text-lg font-medium">{origin.heading}</h2>
+        {origin.subheading && (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">{origin.subheading}</p>
+        )}
+      </div>
       {quakes.length === 0 ? (
         <p>No earthquakes of magnitude 4+ nearby in the last 30 days. 🎉</p>
       ) : (
