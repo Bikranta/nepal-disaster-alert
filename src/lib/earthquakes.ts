@@ -53,7 +53,7 @@ export async function getNearbyEarthquakes(lat: number, lon: number): Promise<Ea
   const url =
     "https://earthquake.usgs.gov/fdsnws/event/1/query" +
     `?format=geojson&latitude=${lat}&longitude=${lon}` +
-    "&maxradiuskm=500&minmagnitude=3&limit=20&orderby=time";
+    "&maxradiuskm=500&minmagnitude=4&limit=20&orderby=time";
 
   const response = await fetch(url);
   if (!response.ok) {

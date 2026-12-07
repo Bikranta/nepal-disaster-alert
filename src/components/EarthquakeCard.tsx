@@ -12,6 +12,7 @@ import type { Earthquake } from "@/lib/earthquakes";
 // Describes which props this component accepts.
 type Props = {
   quake: Earthquake;
+  originLabel: string;
 };
 
 // Pick a color by strength. Tailwind class names are just text.
@@ -22,7 +23,7 @@ function magnitudeColor(magnitude: number): string {
 }
 
 // `{ quake }` unpacks the props object (destructuring, from lesson 2).
-export default function EarthquakeCard({ quake }: Props) {
+export default function EarthquakeCard({ quake, originLabel }: Props) {
   // Show the time in Nepal's time zone, e.g. "Dec 6, 2026, 9:15 PM".
   const when = new Date(quake.time).toLocaleString("en-US", {
     timeZone: "Asia/Kathmandu",
@@ -44,7 +45,7 @@ export default function EarthquakeCard({ quake }: Props) {
           {quake.place}
         </a>
         <span className="text-sm text-zinc-600 dark:text-zinc-400">
-          {when} · {quake.distanceKm} km from Kathmandu
+          {when} · {quake.distanceKm} km from {originLabel}
         </span>
       </div>
     </li>
