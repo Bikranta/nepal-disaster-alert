@@ -1,14 +1,20 @@
 # Nepal Disaster Alert
 
+**Live:** https://nepal-disaster-alert.vercel.app
+
+![CI](https://github.com/Bikranta/nepal-disaster-alert/actions/workflows/ci.yml/badge.svg)
+
 Location-based natural disaster alerts, news, and community reports for Nepal.
 
 > 🚧 Work in progress, built in public as a learning project.
 
-## What it does (planned)
-- **Disasters near me:** recent earthquakes, floods and severe weather, sorted by distance from you
-- **News & weather:** latest disaster reports and local forecast
-- **Alerts:** notifications for significant events near you (v2)
-- **Community reports:** on-the-ground updates from people in affected areas (v3)
+## What it does
+- **Find your place:** search any village or town in Nepal, or use your current location
+- **"Did you mean…?":** pick the right village when several share a name
+- **Earthquakes:** map and list of recent quakes (magnitude 4+) within 500 km, from USGS
+- **Weather:** 3-day forecast with a heavy-rain warning (flood/landslide risk)
+- **Alerts:** notifications for significant events near you (planned, v2)
+- **Community reports:** on-the-ground updates from people in affected areas (planned, v3)
 
 ## Tech stack
 Next.js · React · TypeScript · Tailwind CSS · Vercel. See [ARCHITECTURE.md](ARCHITECTURE.md) for the reasoning.
@@ -17,6 +23,8 @@ Next.js · React · TypeScript · Tailwind CSS · Vercel. See [ARCHITECTURE.md](
 ```bash
 npm install     # download dependencies (first time only)
 npm run dev     # start the development server → http://localhost:3000
+npm test        # test edge cases
+npm run typecheck  # check TypeScript errors
 ```
 
 ## Project docs
