@@ -1,0 +1,57 @@
+# =====================================================================
+# CONTINUOUS INTEGRATION (CI): GitHub runs this on every push.
+#
+# GitHub looks for workflow files in .github/workflows/ automatically.
+# YAML basics: `key: value`, and INDENTATION (spaces, never tabs) shows
+# what belongs inside what. `- ` starts an item in a list.
+# =====================================================================
+
+name: CI
+
+# WHEN to run: on every push to main, and on every pull request.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Read-only access to the repo is all we need (principle of least privilege).
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # A fresh Linux computer in GitHub's cloud, created just for this run.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # STEPS run top to bottom. If any step fails, the run stops and shows ❌.
+    steps:
+      # 1. Download our code onto the fresh computer.
+      - uses: actions/checkout@v7
+
+      # 2. Install Node.js (Vitest needs 22.12+, 24, or 26+; 24 is the
+      #    current long-term-support version). `cache: npm` remembers
+      #    downloaded packages between runs, so later runs are faster.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # 3. Install EXACTLY the versions in package-lock.json.
+      #    `npm ci` (not `npm install`) is made for CI: it never changes
+      #    the lock file and fails if package.json and the lock disagree.
+      - run: npm ci
+
+      # 4. The same checks you run by hand.
+      # `next typegen` first: it creates types Next.js normally makes
+      # during `npm run dev` (e.g. LayoutProps). A fresh CI computer
+      # has never run dev, so without this, tsc fails here but not on
+      # your laptop: the classic "works on my machine" bug.
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npx eslint src
+
+      - name: Unit tests
+        run: npm test
