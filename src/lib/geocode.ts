@@ -34,7 +34,7 @@ const BASE_URL = "https://geocoding-api.open-meteo.com/v1";
 // Some names come with stray accent marks, e.g. "Bandi̇̄pur".
 // normalize("NFD") splits "ī" into "i" + "¯"; the regex then deletes
 // every mark (\p{M}), leaving plain "Bandipur".
-function cleanName(name: string): string {
+export function cleanName(name: string): string {
   return name.normalize("NFD").replace(/\p{M}/gu, "");
 }
 
@@ -73,10 +73,12 @@ export async function searchPlaces(query: string): Promise<Place[]> {
     throw new Error(`Place search failed with status ${response.status}`);
   }
   const data = (await response.json()) as { results?: OpenMeteoPlace[] };
-  const places = (data.results ?? []).map(toPlace); // `??` = "if missing, use []"
+  return dedupePlaces((data.results ?? []).map(toPlace)); // `??` = "if missing, use []"
+}
 
-  // DEDUPLICATE: if two results would look identical to the user,
-  // keep only the first. A Set remembers which labels we've already seen.
+// DEDUPLICATE: if two places would look identical to the user,
+// keep only the first. A Set remembers which labels we've already seen.
+export function dedupePlaces(places: Place[]): Place[] {
   const seen = new Set<string>();
   return places.filter((place) => {
     const label = `${place.name}|${place.details}`;
@@ -84,6 +86,14 @@ export async function searchPlaces(query: string): Promise<Place[]> {
     seen.add(label);
     return true;
   });
+}
+
+// Prefer EXACT name matches: "Dharan" should mean Dharan, not Dharane or
+// Dharandi. If nothing matches exactly (e.g. someone typed just "Dhar"),
+// keep every near match. Ignores upper/lower case.
+export function preferExactMatches(places: Place[], query: string): Place[] {
+  const exact = places.filter((p) => p.name.toLowerCase() === query.toLowerCase());
+  return exact.length > 0 ? exact : places;
 }
 
 export async function getPlace(id: number): Promise<Place | null> {

@@ -12,7 +12,8 @@ import EarthquakeCard from "@/components/EarthquakeCard";
 import LocationButton from "@/components/LocationButton";
 import PlaceSearch from "@/components/PlaceSearch";
 import PlacePicker from "@/components/PlacePicker";
-import { getPlace, searchPlaces, type Place } from "@/lib/geocode";
+import { getPlace, preferExactMatches, searchPlaces, type Place } from "@/lib/geocode";
+import { parseCoordinate } from "@/lib/geo";
 import { getNearbyEarthquakes, type Earthquake } from "@/lib/earthquakes";
 import WeatherForecast from "@/components/WeatherForecast";
 import QuakeMapLoader from "@/components/QuakeMapLoader";
@@ -24,16 +25,6 @@ const KATHMANDU = { lat: 27.7, lon: 85.3 };
 // For /?lat=26.8&lon=87.3 we get { lat: "26.8", lon: "87.3" }.
 // Next.js hands them to us as a Promise, so we `await` them.
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
-
-// NEVER TRUST INPUT. Anyone can type /?lat=banana into the address bar.
-// Turn the text into a number and check it's a real coordinate;
-// otherwise return null so we fall back to Kathmandu.
-function parseCoordinate(value: unknown, limit: number): number | null {
-  if (typeof value !== "string") return null;
-  const n = Number(value);
-  if (!Number.isFinite(n) || Math.abs(n) > limit) return null;
-  return n;
-}
 
 // Where should we measure "nearby" from?
 type Origin = {
@@ -88,12 +79,7 @@ async function resolveOrigin(params: Awaited<SearchParams>): Promise<Resolved> {
     if (places.length === 0) {
       return { kind: "message", text: `We couldn't find "${query}" in Nepal. Try a nearby town or check the spelling.` };
     }
-    // Prefer EXACT name matches: "Dharan" should mean Dharan, not
-    // Dharane or Dharandi. If nothing matches exactly (e.g. someone typed
-    // just "Dhar"), fall back to every near match.
-    const exact = places.filter((p) => p.name.toLowerCase() === query.toLowerCase());
-    const candidates = exact.length > 0 ? exact : places;
-
+    const candidates = preferExactMatches(places, query);
     if (candidates.length === 1) return fromPlace(candidates[0]); // no doubt about which one
     return { kind: "choose", query, places: candidates };
   }
