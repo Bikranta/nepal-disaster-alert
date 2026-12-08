@@ -17,6 +17,8 @@ export type Earthquake = {
   distanceKm: number;
   time: number;
   url: string; // link to the USGS details page
+  lat: number; 
+  lon: number; 
 };
 
 // THEIR shape: only the fields we use.
@@ -70,6 +72,8 @@ export async function getNearbyEarthquakes(lat: number, lon: number): Promise<Ea
       distanceKm: Math.round(distanceKm(lat, lon, quakeLat, quakeLon)),
       time: feature.properties.time,
       url: feature.properties.url,
+      lat: quakeLat,
+      lon: quakeLon,
     };
   });
 }

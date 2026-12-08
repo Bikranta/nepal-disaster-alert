@@ -15,6 +15,7 @@ import PlacePicker from "@/components/PlacePicker";
 import { getPlace, searchPlaces, type Place } from "@/lib/geocode";
 import { getNearbyEarthquakes, type Earthquake } from "@/lib/earthquakes";
 import WeatherForecast from "@/components/WeatherForecast";
+import QuakeMapLoader from "@/components/QuakeMapLoader";
 import { getForecast, type DayForecast } from "@/lib/weather";
 
 const KATHMANDU = { lat: 27.7, lon: 85.3 };
@@ -168,17 +169,24 @@ async function EarthquakeList({ origin }: { origin: Origin }) {
     return <p className="text-red-600">Couldn&apos;t load earthquakes right now. Please try again later.</p>;
   }
 
-  if (quakes.length === 0) {
-    return <p>No earthquakes of magnitude 4+ nearby in the last 30 days. 🎉</p>;
-  }
-  // .map turns each Earthquake into an <EarthquakeCard>.
-  // `key` tells React which item is which. Use a unique, stable id.
+  // A Server Component passing data DOWN to a Client Component (the map)
+  // as props. The data travels to the browser, so it must be plain data:
+  // strings, numbers, arrays, objects. (Not functions!)
   return (
-    <ul className="flex flex-col gap-3">
-      {quakes.map((quake) => (
-        <EarthquakeCard key={quake.id} quake={quake} originLabel={origin.label} />
-      ))}
-    </ul>
+    <div className="flex flex-col gap-3">
+      <QuakeMapLoader center={origin} centerLabel={origin.label} quakes={quakes} />
+      {quakes.length === 0 ? (
+        <p>No earthquakes of magnitude 4+ nearby in the last 30 days. 🎉</p>
+      ) : (
+        // .map turns each Earthquake into an <EarthquakeCard>.
+        // `key` tells React which item is which. Use a unique, stable id.
+        <ul className="flex flex-col gap-3">
+          {quakes.map((quake) => (
+            <EarthquakeCard key={quake.id} quake={quake} originLabel={origin.label} />
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
