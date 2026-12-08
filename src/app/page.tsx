@@ -14,6 +14,8 @@ import PlaceSearch from "@/components/PlaceSearch";
 import PlacePicker from "@/components/PlacePicker";
 import { getPlace, searchPlaces, type Place } from "@/lib/geocode";
 import { getNearbyEarthquakes, type Earthquake } from "@/lib/earthquakes";
+import WeatherForecast from "@/components/WeatherForecast";
+import { getForecast, type DayForecast } from "@/lib/weather";
 
 const KATHMANDU = { lat: 27.7, lon: 85.3 };
 
@@ -105,7 +107,8 @@ async function resolveOrigin(params: Awaited<SearchParams>): Promise<Resolved> {
   return { kind: "origin", origin: { ...KATHMANDU, heading: "Near Kathmandu", label: "Kathmandu" } };
 }
 
-async function EarthquakeList({ searchParams }: { searchParams: SearchParams }) {
+// STEP 1: work out WHERE, once. Then hand the origin to each section.
+async function LocationResults({ searchParams }: { searchParams: SearchParams }) {
   const result = await resolveOrigin(await searchParams);
   if (result.kind === "message") {
     return <p className="text-red-600">{result.text}</p>;
@@ -115,6 +118,47 @@ async function EarthquakeList({ searchParams }: { searchParams: SearchParams }) 
   }
   const origin = result.origin; // TypeScript knows kind === "origin" here
 
+  return (
+    <div className="flex flex-col gap-8">
+      <div>
+        <h2 className="text-2xl font-semibold">{origin.heading}</h2>
+        {origin.subheading && (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">{origin.subheading}</p>
+        )}
+      </div>
+
+      {/* STEP 2: two independent sections. Sibling components start
+          fetching at the SAME TIME (in parallel), and each has its own
+          <Suspense>, so a slow earthquake feed doesn't hold up the
+          weather, and vice versa. */}
+      <section className="flex flex-col gap-3">
+        <h3 className="text-lg font-medium">3-day weather</h3>
+        <Suspense fallback={<p>Loading weather…</p>}>
+          <WeatherSection origin={origin} />
+        </Suspense>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h3 className="text-lg font-medium">Recent earthquakes (magnitude 4+, within 500 km)</h3>
+        <Suspense fallback={<p>Loading earthquakes…</p>}>
+          <EarthquakeList origin={origin} />
+        </Suspense>
+      </section>
+    </div>
+  );
+}
+
+async function WeatherSection({ origin }: { origin: Origin }) {
+  let days: DayForecast[];
+  try {
+    days = await getForecast(origin.lat, origin.lon);
+  } catch {
+    return <p className="text-red-600">Couldn&apos;t load the weather right now. Please try again later.</p>;
+  }
+  return <WeatherForecast days={days} />;
+}
+
+async function EarthquakeList({ origin }: { origin: Origin }) {
   // Only the risky part (the network call) goes inside `try`.
   // `let` (not `const`) because we assign it inside the try block.
   let quakes: Earthquake[];
@@ -123,28 +167,18 @@ async function EarthquakeList({ searchParams }: { searchParams: SearchParams }) 
   } catch {
     return <p className="text-red-600">Couldn&apos;t load earthquakes right now. Please try again later.</p>;
   }
-  const originLabel = origin.label;
 
+  if (quakes.length === 0) {
+    return <p>No earthquakes of magnitude 4+ nearby in the last 30 days. 🎉</p>;
+  }
+  // .map turns each Earthquake into an <EarthquakeCard>.
+  // `key` tells React which item is which. Use a unique, stable id.
   return (
-    <section className="flex flex-col gap-3">
-      <div>
-        <h2 className="text-lg font-medium">{origin.heading}</h2>
-        {origin.subheading && (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">{origin.subheading}</p>
-        )}
-      </div>
-      {quakes.length === 0 ? (
-        <p>No earthquakes of magnitude 4+ nearby in the last 30 days. 🎉</p>
-      ) : (
-        // .map turns each Earthquake into an <EarthquakeCard>.
-        // `key` tells React which item is which. Use a unique, stable id.
-        <ul className="flex flex-col gap-3">
-          {quakes.map((quake) => (
-            <EarthquakeCard key={quake.id} quake={quake} originLabel={originLabel} />
-          ))}
-        </ul>
-      )}
-    </section>
+    <ul className="flex flex-col gap-3">
+      {quakes.map((quake) => (
+        <EarthquakeCard key={quake.id} quake={quake} originLabel={origin.label} />
+      ))}
+    </ul>
   );
 }
 
@@ -157,7 +191,7 @@ export default function Home({ searchParams }: { searchParams: SearchParams }) {
       <header className="flex flex-col gap-3">
         <h1 className="text-3xl font-semibold">Nepal Disaster Alert</h1>
         <p className="text-zinc-600 dark:text-zinc-400">
-          Recent earthquakes (magnitude 4+) within 500 km, from USGS.
+          Earthquakes (USGS) and weather (Open-Meteo) for any place in Nepal.
         </p>
         {/* Side by side on wider screens, stacked on phones (`sm:` = "from small screens up") */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
@@ -169,8 +203,8 @@ export default function Home({ searchParams }: { searchParams: SearchParams }) {
         </div>
       </header>
 
-      <Suspense fallback={<p>Loading earthquakes…</p>}>
-        <EarthquakeList searchParams={searchParams} />
+      <Suspense fallback={<p>Loading…</p>}>
+        <LocationResults searchParams={searchParams} />
       </Suspense>
     </main>
   );
