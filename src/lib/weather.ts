@@ -80,3 +80,28 @@ export function weatherLabel(code: number): { icon: string; text: string } {
 // Heavy rain is what triggers floods and landslides in Nepal.
 // 50 mm in a day is OUR rough threshold for a warning, not an official one.
 export const HEAVY_RAIN_MM = 50;
+
+// For the rain alert job: daily rain for today + tomorrow at MANY points.
+// Open-Meteo accepts comma-separated coordinates and returns one result
+// per point, in the same order. NOT cached: the job needs fresh forecasts.
+export async function getRainForecasts(points: { lat: number; lon: number }[]): Promise<{ date: string; rainMm: number }[][]> {
+  const BATCH = 50; // keep URLs a sensible length
+  const results: { date: string; rainMm: number }[][] = [];
+  for (let start = 0; start < points.length; start += BATCH) {
+    const batch = points.slice(start, start + BATCH);
+    const url =
+      "https://api.open-meteo.com/v1/forecast" +
+      `?latitude=${batch.map((p) => p.lat).join(",")}&longitude=${batch.map((p) => p.lon).join(",")}` +
+      "&daily=precipitation_sum&timezone=Asia%2FKathmandu&forecast_days=2";
+    const response = await fetch(url, { cache: "no-store" });
+    if (!response.ok) throw new Error(`Weather request failed with status ${response.status}`);
+    const data = (await response.json()) as RainResponse | RainResponse[];
+    // One point → a single object; several → an array. Normalise.
+    for (const item of Array.isArray(data) ? data : [data]) {
+      results.push(item.daily.time.map((date, i) => ({ date, rainMm: item.daily.precipitation_sum[i] ?? 0 })));
+    }
+  }
+  return results;
+}
+
+type RainResponse = { daily: { time: string[]; precipitation_sum: (number | null)[] } };
