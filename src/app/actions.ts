@@ -5,7 +5,8 @@
 // =====================================================================
 "use server";
 
-import { removeSubscriber, saveSubscriber } from "@/lib/subscriptions";
+import { sendPush } from "@/lib/push";
+import { allowTestAlert, getSubscriber, removeSubscriber, saveSubscriber } from "@/lib/subscriptions";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -64,5 +65,36 @@ export async function unsubscribeFromAlerts(endpoint: string): Promise<Result> {
   } catch (error) {
     console.error("unsubscribeFromAlerts failed", error);
     return { ok: false, error: "Couldn't turn off alerts. Please try again later." };
+  }
+}
+
+// Sends a test notification to the caller's OWN subscription only.
+// It looks the subscription up on the server by its endpoint, so it
+// can't be used to push to a browser that never subscribed. Knowing an
+// endpoint URL is effectively proof you own it: only that browser has it.
+export async function sendTestAlert(endpoint: string): Promise<Result> {
+  if (!isHttpsUrl(endpoint)) return { ok: false, error: "Invalid subscription" };
+  try {
+    const subscriber = await getSubscriber(endpoint);
+    if (subscriber === null) {
+      return { ok: false, error: "This browser isn't subscribed any more. Turn alerts on again." };
+    }
+    if (!(await allowTestAlert(endpoint))) {
+      return { ok: false, error: "Test alert already sent. Wait a minute before sending another." };
+    }
+    const result = await sendPush(subscriber.subscription, {
+      title: "Test alert: Nepal Disaster Alert",
+      body: `Alerts for ${subscriber.label} are working. This is a test, not a real earthquake.`,
+      url: `/?place=${encodeURIComponent(subscriber.label)}`,
+    });
+    if (result === "gone") {
+      await removeSubscriber(endpoint);
+      return { ok: false, error: "Your browser cancelled this subscription. Turn alerts on again." };
+    }
+    if (result === "failed") return { ok: false, error: "Couldn't send the test alert. Please try again later." };
+    return { ok: true };
+  } catch (error) {
+    console.error("sendTestAlert failed", error);
+    return { ok: false, error: "Couldn't send the test alert. Please try again later." };
   }
 }
