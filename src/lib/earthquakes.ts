@@ -46,23 +46,44 @@ export async function getNearbyEarthquakes(lat: number, lon: number): Promise<Ea
     `?format=geojson&latitude=${lat}&longitude=${lon}` +
     "&maxradiuskm=500&minmagnitude=4&limit=20&orderby=time";
 
-  const response = await fetch(url);
+  const data = await fetchUsgs(url);
+  return data.features.map((feature) => toEarthquake(feature, lat, lon));
+}
+
+// For the alert cron job: quakes (M4.5+) since `since` anywhere within
+// reach of Nepal. NOT cached: the job must see brand-new quakes.
+// `distanceKm` is measured from the centre of Nepal; the job measures
+// the real distance to each subscriber itself.
+export async function getRecentQuakesNearNepal(since: Date, radiusKm: number): Promise<Earthquake[]> {
+  const url =
+    "https://earthquake.usgs.gov/fdsnws/event/1/query" +
+    `?format=geojson&latitude=${NEPAL_CENTRE.lat}&longitude=${NEPAL_CENTRE.lon}` +
+    `&maxradiuskm=${radiusKm}&minmagnitude=4.5&starttime=${since.toISOString()}&orderby=time`;
+  const data = await fetchUsgs(url, { cache: "no-store" });
+  return data.features.map((feature) => toEarthquake(feature, NEPAL_CENTRE.lat, NEPAL_CENTRE.lon));
+}
+
+// Nepal is ~900 km wide; this point is roughly in the middle.
+const NEPAL_CENTRE = { lat: 28.4, lon: 84.1 };
+
+async function fetchUsgs(url: string, init?: RequestInit): Promise<UsgsResponse> {
+  const response = await fetch(url, init);
   if (!response.ok) {
     throw new Error(`USGS request failed with status ${response.status}`);
   }
-  const data = (await response.json()) as UsgsResponse;
+  return (await response.json()) as UsgsResponse;
+}
 
-  return data.features.map((feature) => {
-    const [quakeLon, quakeLat] = feature.geometry.coordinates;
-    return {
-      id: feature.id,
-      place: feature.properties.place,
-      magnitude: feature.properties.mag,
-      distanceKm: Math.round(distanceKm(lat, lon, quakeLat, quakeLon)),
-      time: feature.properties.time,
-      url: feature.properties.url,
-      lat: quakeLat,
-      lon: quakeLon,
-    };
-  });
+function toEarthquake(feature: UsgsResponse["features"][number], fromLat: number, fromLon: number): Earthquake {
+  const [quakeLon, quakeLat] = feature.geometry.coordinates;
+  return {
+    id: feature.id,
+    place: feature.properties.place,
+    magnitude: feature.properties.mag,
+    distanceKm: Math.round(distanceKm(fromLat, fromLon, quakeLat, quakeLon)),
+    time: feature.properties.time,
+    url: feature.properties.url,
+    lat: quakeLat,
+    lon: quakeLon,
+  };
 }

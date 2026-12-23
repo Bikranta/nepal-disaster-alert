@@ -16,6 +16,7 @@ import { getPlace, preferExactMatches, searchPlaces, type Place } from "@/lib/ge
 import { parseCoordinate } from "@/lib/geo";
 import { getNearbyEarthquakes, type Earthquake } from "@/lib/earthquakes";
 import WeatherForecast from "@/components/WeatherForecast";
+import AlertToggle from "@/components/AlertToggle";
 import QuakeMapLoader from "@/components/QuakeMapLoader";
 import { getForecast, type DayForecast } from "@/lib/weather";
 
@@ -113,6 +114,12 @@ async function LocationResults({ searchParams }: { searchParams: SearchParams })
           <p className="text-sm text-zinc-600 dark:text-zinc-400">{origin.subheading}</p>
         )}
       </div>
+
+      <AlertToggle
+        lat={origin.lat}
+        lon={origin.lon}
+        label={origin.label === "you" ? "your location" : origin.label}
+      />
 
       {/* STEP 2: two independent sections. Sibling components start
           fetching at the SAME TIME (in parallel), and each has its own

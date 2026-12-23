@@ -1,0 +1,25 @@
+# Runs the earthquake alert check every 10 minutes.
+# Why GitHub Actions and not Vercel Cron? Vercel's free (Hobby) plan only
+# allows cron jobs once a day, far too slow for earthquake alerts.
+# GitHub's scheduler is free but can run a few minutes late; the route
+# looks back 2 hours to make up for that.
+name: Check earthquakes
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch: # adds a "Run workflow" button for manual testing
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Call the alert route
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            https://nepal-disaster-alert.vercel.app/api/cron/check-quakes
