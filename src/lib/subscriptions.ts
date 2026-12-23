@@ -90,3 +90,14 @@ export async function markQuakeNotified(quakeId: string): Promise<boolean> {
   const result = await redis().set(`notified:${quakeId}`, 1, { nx: true, ex: NOTIFIED_TTL_SECONDS });
   return result === "OK";
 }
+
+export async function getSubscriber(endpoint: string): Promise<Subscriber | null> {
+  return (await redis().hget<Subscriber>(DATA_KEY, idFor(endpoint))) ?? null;
+}
+
+// Simple rate limit: true at most once per `seconds` per subscription.
+// Stops someone from spamming the test button (or the action behind it).
+export async function allowTestAlert(endpoint: string, seconds = 60): Promise<boolean> {
+  const result = await redis().set(`test:${idFor(endpoint)}`, 1, { nx: true, ex: seconds });
+  return result === "OK";
+}

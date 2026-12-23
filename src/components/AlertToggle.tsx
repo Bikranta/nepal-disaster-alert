@@ -10,7 +10,7 @@
 // =====================================================================
 
 import { useEffect, useState } from "react";
-import { subscribeToAlerts, unsubscribeFromAlerts } from "@/app/actions";
+import { sendTestAlert, subscribeToAlerts, unsubscribeFromAlerts } from "@/app/actions";
 
 type Props = { lat: number; lon: number; label: string };
 
@@ -35,6 +35,7 @@ export default function AlertToggle({ lat, lon, label }: Props) {
   const [status, setStatus] = useState<Status>({ kind: "loading" });
   const [subscribedLabel, setSubscribedLabel] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     async function init() {
@@ -87,8 +88,19 @@ export default function AlertToggle({ lat, lon, label }: Props) {
     }
   }
 
+  async function sendTest(subscription: PushSubscription) {
+    setError(null);
+    setNotice(null);
+    setStatus({ kind: "busy" });
+    const result = await sendTestAlert(subscription.endpoint);
+    if (result.ok) setNotice("Test alert sent. It should appear in a few seconds.");
+    else setError(result.error);
+    setStatus({ kind: "ready", subscription });
+  }
+
   async function unsubscribe(subscription: PushSubscription) {
     setError(null);
+    setNotice(null);
     setStatus({ kind: "busy" });
     // Tell the server first: if this fails, we keep the subscription and
     // the user can retry, instead of leaving a dead entry on the server.
@@ -131,6 +143,15 @@ export default function AlertToggle({ lat, lon, label }: Props) {
         )}
         {subscription && (
           <button
+            onClick={() => sendTest(subscription)}
+            disabled={busy}
+            className={`${button} border border-zinc-300 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900`}
+          >
+            Send test alert
+          </button>
+        )}
+        {subscription && (
+          <button
             onClick={() => unsubscribe(subscription)}
             disabled={busy}
             className={`${button} border border-zinc-300 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900`}
@@ -139,6 +160,7 @@ export default function AlertToggle({ lat, lon, label }: Props) {
           </button>
         )}
       </div>
+      {notice && <p className="text-sm text-green-700 dark:text-green-500">{notice}</p>}
       {error && <p className="text-sm text-red-600">{error}</p>}
     </div>
   );
