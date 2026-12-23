@@ -101,3 +101,17 @@ export async function allowTestAlert(endpoint: string, seconds = 60): Promise<bo
   const result = await redis().set(`test:${idFor(endpoint)}`, 1, { nx: true, ex: seconds });
   return result === "OK";
 }
+
+// Every subscriber. Fine for hundreds; at real scale, switch to HSCAN
+// (reads in pages) so one huge reply doesn't blow the memory limit.
+export async function allSubscribers(): Promise<Subscriber[]> {
+  const all = await redis().hgetall<Record<string, Subscriber>>(DATA_KEY);
+  return all ? Object.values(all) : [];
+}
+
+// At most one rain alert per subscriber per forecast date, even though
+// the job runs twice a day.
+export async function markRainAlerted(endpoint: string, date: string): Promise<boolean> {
+  const result = await redis().set(`rain:${idFor(endpoint)}:${date}`, 1, { nx: true, ex: NOTIFIED_TTL_SECONDS });
+  return result === "OK";
+}

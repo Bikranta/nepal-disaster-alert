@@ -4,12 +4,11 @@
 // quakes and pushes an alert to every subscriber close enough to one.
 //
 // Protected by a shared secret (CRON_SECRET), otherwise anyone could
-// call it. Constant-time compare so the secret can't be guessed byte by
-// byte from response timing.
+// call it.
 // =====================================================================
 
-import { timingSafeEqual } from "node:crypto";
 import { alertMessage, alertRadiusKm, MAX_ALERT_RADIUS_KM } from "@/lib/alerts";
+import { isCronAuthorized } from "@/lib/cron-auth";
 import { getRecentQuakesNearNepal } from "@/lib/earthquakes";
 import { sendPush } from "@/lib/push";
 import { markQuakeNotified, removeSubscriber, subscribersNear } from "@/lib/subscriptions";
@@ -19,16 +18,8 @@ import { markQuakeNotified, removeSubscriber, subscribersNear } from "@/lib/subs
 // happened. Re-seeing a quake is harmless: markQuakeNotified dedupes.
 const LOOKBACK_MS = 2 * 60 * 60 * 1000;
 
-function authorized(request: Request): boolean {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return false;
-  const given = Buffer.from(request.headers.get("authorization") ?? "");
-  const expected = Buffer.from(`Bearer ${secret}`);
-  return given.length === expected.length && timingSafeEqual(given, expected);
-}
-
 export async function POST(request: Request) {
-  if (!authorized(request)) {
+  if (!isCronAuthorized(request)) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
 

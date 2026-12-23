@@ -1,0 +1,23 @@
+# Runs the heavy-rain alert check twice a day:
+# 00:15 UTC = 6:00 am and 12:15 UTC = 6:00 pm Nepal time (UTC+5:45).
+# Not at night: nobody wants a forecast alert at 2 am.
+name: Check heavy rain
+
+on:
+  schedule:
+    - cron: "15 0,12 * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Call the rain alert route
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            https://nepal-disaster-alert.vercel.app/api/cron/check-rain

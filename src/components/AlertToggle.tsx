@@ -129,11 +129,11 @@ export default function AlertToggle({ lat, lon, label }: Props) {
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
       {subscribedHere ? (
-        <p className="text-sm">🔔 You&apos;ll get earthquake alerts for {label}.</p>
+        <p className="text-sm">🔔 You&apos;ll get earthquake and heavy-rain alerts for {label}.</p>
       ) : subscription && subscribedLabel ? (
         <p className="text-sm">🔔 Alerts are on for {subscribedLabel}.</p>
       ) : (
-        <p className="text-sm">Get a notification when a strong earthquake (magnitude 4.5+) hits near {label}.</p>
+        <p className="text-sm">Get a notification when a strong earthquake (magnitude 4.5+) hits or heavy rain (50 mm+) is forecast near {label}.</p>
       )}
       <div className="flex flex-wrap gap-2">
         {!subscribedHere && (
