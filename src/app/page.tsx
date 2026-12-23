@@ -17,6 +17,8 @@ import { parseCoordinate } from "@/lib/geo";
 import { getNearbyEarthquakes, type Earthquake } from "@/lib/earthquakes";
 import WeatherForecast from "@/components/WeatherForecast";
 import AlertToggle from "@/components/AlertToggle";
+import DisasterFeed from "@/components/DisasterFeed";
+import { getRecentDisasters, type Disaster } from "@/lib/disasters";
 import QuakeMapLoader from "@/components/QuakeMapLoader";
 import { getForecast, type DayForecast } from "@/lib/weather";
 
@@ -183,6 +185,18 @@ async function EarthquakeList({ origin }: { origin: Origin }) {
   );
 }
 
+// Not tied to the chosen place, so it lives outside LocationResults and
+// loads in parallel with it.
+async function RecentDisasters() {
+  let disasters: Disaster[];
+  try {
+    disasters = await getRecentDisasters();
+  } catch {
+    return <p className="text-red-600">Couldn&apos;t load recent disasters right now. Please try again later.</p>;
+  }
+  return <DisasterFeed disasters={disasters} />;
+}
+
 // The page itself does NOT await searchParams. Reading the URL can only
 // happen when a request arrives, so that waiting must sit inside
 // <Suspense>. That way the header + button still show up instantly.
@@ -192,7 +206,7 @@ export default function Home({ searchParams }: { searchParams: SearchParams }) {
       <header className="flex flex-col gap-3">
         <h1 className="text-3xl font-semibold">Nepal Disaster Alert</h1>
         <p className="text-zinc-600 dark:text-zinc-400">
-          Earthquakes (USGS) and weather (Open-Meteo) for any place in Nepal.
+          Earthquakes (USGS), weather (Open-Meteo) and recent disasters (GDACS) for any place in Nepal.
         </p>
         {/* Side by side on wider screens, stacked on phones (`sm:` = "from small screens up") */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
@@ -207,6 +221,18 @@ export default function Home({ searchParams }: { searchParams: SearchParams }) {
       <Suspense fallback={<p>Loading…</p>}>
         <LocationResults searchParams={searchParams} />
       </Suspense>
+
+      <section className="flex flex-col gap-3">
+        <div>
+          <h2 className="text-2xl font-semibold">Recent disasters in Nepal</h2>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Last two years, from GDACS (UN / European Commission). Tap one for the full report.
+          </p>
+        </div>
+        <Suspense fallback={<p>Loading recent disasters…</p>}>
+          <RecentDisasters />
+        </Suspense>
+      </section>
     </main>
   );
 }

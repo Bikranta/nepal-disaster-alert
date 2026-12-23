@@ -13,6 +13,7 @@ Location-based natural disaster alerts, news, and community reports for Nepal.
 - **"Did you mean…?":** pick the right village when several share a name
 - **Earthquakes:** map and list of recent quakes (magnitude 4+) within 500 km, from USGS
 - **Weather:** 3-day forecast with a heavy-rain warning (flood/landslide risk)
+- **Recent disasters:** floods, earthquakes, wildfires and droughts in Nepal over the last two years, from GDACS (UN / European Commission)
 - **Alerts:** push notifications when a strong earthquake (M4.5+) hits near your place (the alert radius grows with magnitude), or when 50 mm+ of rain is forecast for today or tomorrow
 - **Community reports:** on-the-ground updates from people in affected areas (planned, v3)
 
